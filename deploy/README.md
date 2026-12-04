@@ -32,15 +32,16 @@ cd ~/piEnviro && git pull            # fetches over HTTPS (the repo is public); 
 sudo systemctl restart pienviro      # after changing docker-compose.yml or examples/enviroMultiClient.py
 ```
 
-The script is mounted into the container, so a restart is enough. Only `Dockerfile` or library
-changes need `docker compose build`, which is slow on a Zero 2 W.
+The script is mounted into the container, so a restart is enough. The image comes from GitHub Packages:
+CI builds it, and `pienviro-update.timer` pulls its weekly rebuild. For a new release, bump the tag in
+`docker-compose.yml`.
 
 After changing a file in `deploy/`, reinstall it on the Pi:
 
 ```bash
 cd ~/piEnviro/deploy
-sudo install -m 644 pienviro.service mqtt2status.service /etc/systemd/system/
-sudo install -m 755 mqtt2status /usr/local/bin/
+sudo install -m 644 pienviro.service mqtt2status.service pienviro-update.service pienviro-update.timer /etc/systemd/system/
+sudo install -m 755 mqtt2status pienviro-update /usr/local/bin/
 sudo install -m 644 mosquitto/pienviro.conf /etc/mosquitto/conf.d/
 sudo install -D -m 644 systemd/journald-persistent.conf -t /etc/systemd/journald.conf.d/
 sudo install -D -m 644 systemd/watchdog.conf -t /etc/systemd/system.conf.d/
@@ -57,7 +58,7 @@ sudo systemctl daemon-reload && sudo systemctl restart mosquitto mqtt2status pie
 sudo apt-get install -yq mosquitto python3-paho-mqtt
 # Debian's mosquitto.conf has no listener; never add "listener 1883" / "allow_anonymous true" there
 # (that opens the broker to the LAN). Our conf.d file adds the localhost-only listener.
-# Then the reinstall block above, and: sudo systemctl enable mosquitto mqtt2status pienviro
+# Then the reinstall block above, and: sudo systemctl enable mosquitto mqtt2status pienviro pienviro-update.timer
 ```
 
 `mqtt2status` also needs `/etc/mqtt2status.env` (root, 600) with `INGEST_TOKEN=`. The value is
