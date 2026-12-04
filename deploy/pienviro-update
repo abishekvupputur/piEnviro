@@ -1,10 +1,10 @@
 #!/bin/sh
 # Daily (pienviro-update.timer): CI rebuilds the released image weekly with OS fixes, under the same tag.
-# Pull it and restart the sensor container only if it changed.
+# Check its signature, pull it and restart the sensor container only if it changed.
 set -e
 cd /home/abi/piEnviro
-docker compose pull -q
-image=$(docker inspect -f '{{.Config.Image}}' piEnviro)
-[ "$(docker inspect -f '{{.Image}}' piEnviro)" = "$(docker image inspect -f '{{.Id}}' "$image")" ] && exit 0
+image=$(docker compose config --images)
+pull-verified "$image" abishekvupputur/piEnviro
+[ "$(docker inspect -f '{{.Image}}' piEnviro 2>/dev/null)" = "$(docker image inspect -f '{{.Id}}' "$image")" ] && exit 0
 systemctl restart pienviro
 docker image prune -f

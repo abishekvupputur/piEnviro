@@ -33,7 +33,7 @@ sudo systemctl restart pienviro      # after changing docker-compose.yml or exam
 ```
 
 The script is mounted into the container, so a restart is enough. The image comes from GitHub Packages:
-CI builds it, and `pienviro-update.timer` pulls its weekly rebuild. For a new release, bump the tag in
+CI builds and signs it; `pienviro-update.timer` checks the signature and pulls the weekly rebuild. For a new release, bump the tag in
 `docker-compose.yml`.
 
 After changing a file in `deploy/`, reinstall it on the Pi:
@@ -41,7 +41,7 @@ After changing a file in `deploy/`, reinstall it on the Pi:
 ```bash
 cd ~/piEnviro/deploy
 sudo install -m 644 pienviro.service mqtt2status.service pienviro-update.service pienviro-update.timer /etc/systemd/system/
-sudo install -m 755 mqtt2status pienviro-update /usr/local/bin/
+sudo install -m 755 mqtt2status pienviro-update pull-verified /usr/local/bin/
 sudo install -m 644 mosquitto/pienviro.conf /etc/mosquitto/conf.d/
 sudo install -D -m 644 systemd/journald-persistent.conf -t /etc/systemd/journald.conf.d/
 sudo install -D -m 644 systemd/watchdog.conf -t /etc/systemd/system.conf.d/

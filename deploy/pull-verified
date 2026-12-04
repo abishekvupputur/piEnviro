@@ -1,0 +1,22 @@
+#!/bin/sh
+# pull-verified <registry/name:X.Y.Z> <owner/repo>
+# Pulls the image only if GitHub's signed attestation proves that the repo's ci.yml built exactly this image
+# from the release tag vX.Y.Z. A spoofed registry, a stolen registry token or a swapped tag fails here, and the
+# image already on the machine stays. The same script is in the repos bigfootpi, ts-relay and piEnviro.
+set -eu
+image=$1 repo=$2
+name=${image%:*} version=${image##*:}
+cosign=ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769
+
+digest=$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}')
+if ! out=$(docker run --rm "$cosign" verify-attestation --type slsaprovenance1 \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+    --certificate-identity "https://github.com/$repo/.github/workflows/ci.yml@refs/tags/v$version" \
+    "$name@$digest" 2>&1 >/dev/null); then
+  echo "$out" | tail -3 >&2
+  echo "REFUSED: $image ($digest) has no valid attestation from $repo v$version" >&2
+  exit 1
+fi
+docker pull -q "$name@$digest" >/dev/null   # exactly what was checked, not whatever the tag says now
+docker tag "$name@$digest" "$image"
+echo "verified $image ($digest)"
