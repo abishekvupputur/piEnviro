@@ -24,6 +24,9 @@ RUN if [ -f requirements-examples.txt ]; then \
       python -m pip install --prefer-binary -r requirements-examples.txt; \
     fi
 
+# pip is only needed to build, and bundles an outdated setuptools.
+RUN python -m pip uninstall -y pip && rm -rf /usr/local/lib/python3*/ensurepip
+
 
 WORKDIR /opt/enviroplus/examples
 
