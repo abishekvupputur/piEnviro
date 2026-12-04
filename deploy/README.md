@@ -33,8 +33,7 @@ sudo systemctl restart pienviro      # after changing docker-compose.yml or exam
 ```
 
 The script is mounted into the container, so a restart is enough. The image comes from GitHub Packages:
-CI builds and signs it; `pienviro-update.timer` checks the signature and pulls the weekly rebuild. For a new release, bump the tag in
-`docker-compose.yml`.
+CI builds and signs it from main every night; `pienviro-update.timer` checks the signature and pulls it daily.
 
 After changing a file in `deploy/`, reinstall it on the Pi:
 

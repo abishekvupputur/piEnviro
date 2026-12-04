@@ -1,8 +1,8 @@
 services:
   enviroplus:
-    # Built and scanned by CI (GitHub Packages). To update: bump the tag, push, then on the Pi: git pull, sudo pienviro-update.
+    # Built from main every night by CI (GitHub Packages); pienviro-update.timer pulls it daily.
     container_name: piEnviro
-    image: ghcr.io/abishekvupputur/pienviro:0.3.1
+    image: ghcr.io/abishekvupputur/pienviro:latest
     pull_policy: never   # only deploy/pull-verified pulls it, after checking its signature
     # Access to hardware interfaces
     devices:
