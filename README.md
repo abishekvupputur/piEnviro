@@ -1,3 +1,5 @@
+> Fork of Pimoroni's library. The image for my Pi is built by CI: `docker pull ghcr.io/abishekvupputur/pienviro:0.3`. See [deploy/](deploy/README.md).
+
 # Enviro+
 
 Designed for environmental monitoring, Enviro+ lets you measure air quality (pollutant gases and particulates), temperature, pressure, humidity, light, and noise level. Learn more - https://shop.pimoroni.com/products/enviro-plus
