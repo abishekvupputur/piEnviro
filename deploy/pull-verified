@@ -12,7 +12,8 @@ name=${image%:*} version=${image##*:}
 case $version in latest) ref=refs/heads/main ;; *) ref=refs/tags/v$version ;; esac
 cosign=ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769
 
-digest=$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}')
+digest=$(docker buildx imagetools inspect "$image" | awk '/^Digest:/ {print $2}')   # --format differs between buildx versions
+[ -n "$digest" ]
 if [ -f "$signer" ]; then
   set -- --user "$(id -u)" -e DOCKER_CONFIG=/d -v "$DOCKER_CONFIG:/d:ro" -v "$(realpath "$signer"):/key.pub:ro" "$cosign" \
     verify --key /key.pub --insecure-ignore-tlog=true -a "ref=$ref"
