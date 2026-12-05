@@ -40,7 +40,7 @@ After changing a file in `deploy/`, reinstall it on the Pi:
 ```bash
 cd ~/piEnviro/deploy
 sudo install -m 644 pienviro.service mqtt2status.service pienviro-update.service pienviro-update.timer /etc/systemd/system/
-sudo install -m 755 mqtt2status pienviro-update pull-verified /usr/local/bin/
+sudo install -m 755 mqtt2status pienviro-update pull-verified image-cleanup /usr/local/bin/
 sudo install -m 644 mosquitto/pienviro.conf /etc/mosquitto/conf.d/
 sudo install -D -m 644 systemd/journald-persistent.conf -t /etc/systemd/journald.conf.d/
 sudo install -D -m 644 systemd/watchdog.conf -t /etc/systemd/system.conf.d/

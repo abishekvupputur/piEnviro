@@ -8,6 +8,6 @@ export PULL_METRICS=/var/lib/pienviro PULL_PREFIX=pienviro_
 mkdir -p $PULL_METRICS
 image=$(docker compose config --images)
 pull-verified "$image" abishekvupputur/piEnviro
-[ "$(docker inspect -f '{{.Image}}' piEnviro 2>/dev/null)" = "$(docker image inspect -f '{{.Id}}' "$image")" ] && exit 0
-systemctl restart pienviro
+[ "$(docker inspect -f '{{.Image}}' piEnviro 2>/dev/null)" = "$(docker image inspect -f '{{.Id}}' "$image")" ] || systemctl restart pienviro
 docker image prune -f
+image-cleanup   # older images pull-verified replaced (they keep their digest, so prune skips them)

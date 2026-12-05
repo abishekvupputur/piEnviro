@@ -1,0 +1,22 @@
+#!/bin/sh
+# image-cleanup [--dry-run]
+# After the nightly pulls: delete images no container uses when a newer image of the same repository is here: the
+# copy pull-verified replaced (untagged, but it keeps its digest, so `docker image prune` doesn't count it as dangling)
+# or a superseded pin (cloudflared 2026.11.1 after 2026.11.2). Never touches Nextcloud AIO's
+# images (its idle backup/domaincheck images must stay) and keeps single tools (trivy, cosign, ...) so they aren't
+# downloaded again every night. The same script is in the repos piEnviro, bigfootpi, ts-relay and oci-free.
+set -eu
+dry=; [ "${1:-}" = --dry-run ] && dry=1
+used=$(docker ps -aq | xargs -r docker inspect -f '{{.Image}}' | sort -u)
+# id repo tag created (unix seconds), newest first
+docker images --no-trunc --format '{{.ID}} {{.Repository}} {{.Tag}} {{.CreatedAt}}' |
+  while read -r id repo tag d t z _; do echo "$id $repo $tag $(date -d "$d $t $z" +%s)"; done | sort -k4,4nr > /tmp/images.$$
+while read -r id repo tag created; do
+  case $repo in *nextcloud*|*szaimen*|*all-in-one*) continue ;; esac
+  echo "$used" | grep -q "$id" && continue
+  # only if a newer image of the same repository is here (an untagged digest-pinned tool such as cosign has none: it stays)
+  awk -v r="$repo" -v i="$id" -v c="$created" '$2 == r && $1 != i && $4 > c {f=1} END {exit !f}' /tmp/images.$$ || continue
+  ref=$repo:$tag; [ "$tag" = "<none>" ] && ref=$id
+  if [ -n "$dry" ]; then echo "would delete $repo:$tag"; else docker rmi "$ref" >/dev/null 2>&1 && echo "deleted $repo:$tag" || true; fi
+done < /tmp/images.$$
+rm -f /tmp/images.$$
