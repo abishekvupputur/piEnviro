@@ -1,21 +1,29 @@
 #!/bin/sh
-# pull-verified <registry/name:tag> <owner/repo>
-# Pulls the image only if GitHub's signed attestation proves that the repo's ci.yml built exactly this image
-# from main (tag `latest`) or from the release tag vX.Y.Z (tag X.Y.Z). A spoofed registry, a stolen registry token or a swapped tag fails here, and the
-# image already on the machine stays. The same script is in the repos bigfootpi, ts-relay and piEnviro.
+# pull-verified <registry/name:tag> <owner/repo | public key file>
+# Pulls an image only if its signature proves that the project's CI built exactly this image from main (tag
+# `latest`) or from the release tag vX.Y.Z (tag X.Y.Z). A spoofed registry, a stolen registry token or a swapped
+# tag fails here, and the image already on the machine stays.
+#   owner/repo   public repo: GitHub's attestation (ci.yml in that repo)
+#   key file     private repo: signed with the repo's key; DOCKER_CONFIG = folder with the registry login
+# The same script is in the repos piEnviro, bigfootpi, ts-relay and oci-free.
 set -eu
-image=$1 repo=$2
+image=$1 signer=$2
 name=${image%:*} version=${image##*:}
 case $version in latest) ref=refs/heads/main ;; *) ref=refs/tags/v$version ;; esac
 cosign=ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769
 
 digest=$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}')
-if ! out=$(docker run --rm "$cosign" verify-attestation --type slsaprovenance1 \
+if [ -f "$signer" ]; then
+  set -- --user "$(id -u)" -e DOCKER_CONFIG=/d -v "$DOCKER_CONFIG:/d:ro" -v "$(realpath "$signer"):/key.pub:ro" "$cosign" \
+    verify --key /key.pub --insecure-ignore-tlog=true -a "ref=$ref"
+else
+  set -- "$cosign" verify-attestation --type slsaprovenance1 \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-    --certificate-identity "https://github.com/$repo/.github/workflows/ci.yml@$ref" \
-    "$name@$digest" 2>&1 >/dev/null); then
+    --certificate-identity "https://github.com/$signer/.github/workflows/ci.yml@$ref"
+fi
+if ! out=$(docker run --rm "$@" "$name@$digest" 2>&1 >/dev/null); then
   echo "$out" | tail -3 >&2
-  echo "REFUSED: $image ($digest) has no valid attestation from $repo $ref" >&2
+  echo "REFUSED: $image ($digest) has no valid signature from $signer $ref" >&2
   exit 1
 fi
 docker pull -q "$name@$digest" >/dev/null   # exactly what was checked, not whatever the tag says now
