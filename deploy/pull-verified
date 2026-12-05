@@ -30,3 +30,14 @@ fi
 docker pull -q "$name@$digest" >/dev/null   # exactly what was checked, not whatever the tag says now
 docker tag "$name@$digest" "$image"
 echo "verified $image ($digest)"
+
+# For status.vupputur.cc ("Own images"): when this digest arrived and when the check last passed.
+# PULL_METRICS = folder the host's metrics pusher reads, PULL_PREFIX = the metric prefix it forwards.
+if [ -n "${PULL_METRICS:-}" ]; then
+  f=$PULL_METRICS/pull-$(basename "$name").prom now=$(date +%s)
+  since=$(sed -n "s/^# $digest //p" "$f" 2>/dev/null) || true
+  p=${PULL_PREFIX:-} l="{image=\"$image\"}"
+  printf '# %s %s\n%simage_pulled_timestamp_seconds%s %s\n%simage_checked_timestamp_seconds%s %s\n' \
+    "$digest" "${since:-$now}" "$p" "$l" "${since:-$now}" "$p" "$l" "$now" > "$f.tmp"
+  chmod 644 "$f.tmp" && mv "$f.tmp" "$f"
+fi

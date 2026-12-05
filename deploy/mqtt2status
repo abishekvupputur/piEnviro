@@ -11,6 +11,7 @@ Install (see deploy/README.md): /usr/local/bin/mqtt2status, mqtt2status.service,
 /etc/mqtt2status.env (root, 600) with INGEST_TOKEN = SENSOR_INGEST_TOKEN from ts-relay's
 secrets/edge.env. Needs python3-paho-mqtt (apt).
 """
+import glob
 import json
 import os
 import threading
@@ -98,6 +99,10 @@ def pusher():
                 lines.append(f"pienviro_uptime_seconds {float(f.read().split()[0]):.0f}")
         except OSError:
             pass
+        # pienviro-update's pull times (pull-verified); the ingest keeps only pienviro_* names
+        for p in glob.glob("/var/lib/pienviro/*.prom"):
+            with open(p) as f:
+                lines += [l.strip() for l in f if l.startswith("pienviro_image_")]
         if not lines:
             continue
         req = urllib.request.Request(URL, data=("\n".join(lines) + "\n").encode(), method="POST",

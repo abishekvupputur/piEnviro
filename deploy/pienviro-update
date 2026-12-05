@@ -3,6 +3,9 @@
 # Check its signature, pull it and restart the sensor container only if it changed.
 set -e
 cd /home/abi/piEnviro
+# pull times for the status page, sent by mqtt2status
+export PULL_METRICS=/var/lib/pienviro PULL_PREFIX=pienviro_
+mkdir -p $PULL_METRICS
 image=$(docker compose config --images)
 pull-verified "$image" abishekvupputur/piEnviro
 [ "$(docker inspect -f '{{.Image}}' piEnviro 2>/dev/null)" = "$(docker image inspect -f '{{.Id}}' "$image")" ] && exit 0
